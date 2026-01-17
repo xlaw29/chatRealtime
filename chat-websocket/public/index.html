@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="vi">
+    <head>
+        <meta charset="UTF-8" />
+        <title>Chat WebSocket</title>
+        <link rel="stylesheet" href="style.css" />
+    </head>
+    <body>
+        <div id="login">
+            <h2>Nhập tên của bạn</h2>
+            <input id="username" placeholder="Username" />
+            <button onclick="joinChat()">Vào chat</button>
+        </div>
+
+        <div id="chat" style="display: none">
+            <h2>Phòng Chat</h2>
+            <div id="messages"></div>
+            <input id="messageInput" placeholder="Nhập tin nhắn" />
+            <button onclick="sendMessage()">Gửi</button>
+        </div>
+
+        <script src="client.js"></script>
+    </body>
+</html>

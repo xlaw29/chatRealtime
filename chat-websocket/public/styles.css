@@ -1,0 +1,25 @@
+body {
+    font-family: Arial;
+    background: #f2f2f2;
+    text-align: center;
+}
+
+#messages {
+    width: 80%;
+    height: 300px;
+    margin: auto;
+    background: white;
+    overflow-y: auto;
+    padding: 10px;
+    border: 1px solid #ccc;
+}
+
+.system {
+    color: gray;
+    font-style: italic;
+}
+
+.user {
+    color: blue;
+    font-weight: bold;
+}
