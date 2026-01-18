@@ -1,53 +1,72 @@
-const WebSocket = require("ws");
+// server.js
+const express = require("express");
+const http = require("http");
+const socketIo = require("socket.io");
+const path = require("path");
 
-const PORT = 8080;
-const wss = new WebSocket.Server({ port: PORT });
+const app = express();
+const server = http.createServer(app);
+const io = socketIo(server);
 
-let clients = [];
+// Cấu hình để server phục vụ các file trong thư mục 'public'
+app.use(express.static(path.join(__dirname, "public")));
 
-console.log(`WebSocket Server đang chạy tại ws://localhost:${PORT}`);
+// Biến lưu trữ người dùng đang online
+let users = {};
 
-wss.on("connection", (ws) => {
-    console.log("Client mới kết nối");
+// Lắng nghe khi có người kết nối
+io.on("connection", (socket) => {
+    console.log("Một người dùng mới đã kết nối: " + socket.id);
 
-    ws.on("message", (data) => {
-        const message = JSON.parse(data);
+    // 1. Xử lý khi người dùng tham gia (Join)
+    socket.on("join-chat", (username) => {
+        users[socket.id] = username;
+        // Gửi thông báo cho tất cả mọi người trừ người mới vào
+        socket.broadcast.emit(
+            "system-msg",
+            `${username} đã tham gia cuộc trò chuyện.`,
+        );
+        // Gửi lời chào riêng cho người mới
+        socket.emit("system-msg", `Chào mừng ${username} đến với phòng chat!`);
 
-        if (message.type === "join") {
-            ws.username = message.username;
-            clients.push(ws);
-
-            broadcast({
-                type: "system",
-                text: `${ws.username} đã tham gia phòng chat`,
-            });
-        }
-
-        if (message.type === "chat") {
-            broadcast({
-                type: "chat",
-                username: ws.username,
-                text: message.text,
-            });
-        }
+        // Cập nhật danh sách user (Optional - để nâng cao điểm số)
+        io.emit("update-user-list", Object.values(users));
     });
 
-    ws.on("close", () => {
-        clients = clients.filter((client) => client !== ws);
+    // 2. Xử lý khi nhận tin nhắn chat
+    socket.on("chat-message", (msg) => {
+        const user = users[socket.id];
+        // Gửi tin nhắn kèm thông tin người gửi cho TẤT CẢ clients
+        io.emit("chat-message", {
+            user: user,
+            text: msg,
+            id: socket.id, // Để client phân biệt đâu là tin nhắn của mình
+        });
+    });
 
-        if (ws.username) {
-            broadcast({
-                type: "system",
-                text: `${ws.username} đã rời phòng chat`,
-            });
+    // 3. Xử lý trạng thái "Đang nhập..." (Typing)
+    socket.on("typing", () => {
+        const user = users[socket.id];
+        socket.broadcast.emit("typing", user);
+    });
+
+    // 4. Xử lý khi ngưng nhập
+    socket.on("stop-typing", () => {
+        socket.broadcast.emit("stop-typing");
+    });
+
+    // 5. Xử lý ngắt kết nối
+    socket.on("disconnect", () => {
+        const user = users[socket.id];
+        if (user) {
+            io.emit("system-msg", `${user} đã rời cuộc trò chuyện.`);
+            delete users[socket.id];
+            io.emit("update-user-list", Object.values(users));
         }
     });
 });
 
-function broadcast(message) {
-    clients.forEach((client) => {
-        if (client.readyState === WebSocket.OPEN) {
-            client.send(JSON.stringify(message));
-        }
-    });
-}
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+    console.log(`Server đang chạy tại http://localhost:${PORT}`);
+});

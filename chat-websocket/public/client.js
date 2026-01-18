@@ -1,51 +1,100 @@
-let socket;
-let username;
+// public/client.js
+const socket = io(); // Kết nối tới server
 
-function joinChat() {
-    username = document.getElementById("username").value;
-    if (!username) return alert("Nhập username");
+// Các phần tử DOM
+const loginScreen = document.getElementById("login-screen");
+const chatContainer = document.getElementById("chat-container");
+const usernameInput = document.getElementById("username-input");
+const joinBtn = document.getElementById("join-btn");
+const chatForm = document.getElementById("chat-form");
+const msgInput = document.getElementById("msg");
+const messagesDiv = document.getElementById("messages");
+const typingDiv = document.getElementById("typing-indicator");
 
-    socket = new WebSocket("ws://localhost:8080");
+let myUsername = "";
 
-    socket.onopen = () => {
-        socket.send(
-            JSON.stringify({
-                type: "join",
-                username: username,
-            }),
-        );
+// 1. Xử lý Đăng nhập
+joinBtn.addEventListener("click", () => {
+    const username = usernameInput.value.trim();
+    if (username) {
+        myUsername = username;
+        socket.emit("join-chat", username); // Gửi tên lên server
+        loginScreen.classList.add("hidden"); // Ẩn màn hình login
+        chatContainer.classList.remove("hidden"); // Hiện box chat
+    }
+});
 
-        document.getElementById("login").style.display = "none";
-        document.getElementById("chat").style.display = "block";
-    };
+// 2. Xử lý Gửi tin nhắn
+chatForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const msg = msgInput.value.trim();
+    if (msg) {
+        // Gửi tin nhắn lên server
+        socket.emit("chat-message", msg);
+        socket.emit("stop-typing"); // Xóa trạng thái đang nhập
+        msgInput.value = "";
+        msgInput.focus();
+    }
+});
 
-    socket.onmessage = (event) => {
-        const msg = JSON.parse(event.data);
-        const div = document.createElement("div");
+// 3. Nhận tin nhắn từ Server
+socket.on("chat-message", (data) => {
+    outputMessage(data);
+    // Cuộn xuống dưới cùng
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    // Xóa dòng "ai đó đang nhập..." khi có tin nhắn mới
+    typingDiv.innerHTML = "";
+});
 
-        if (msg.type === "system") {
-            div.textContent = msg.text;
-            div.className = "system";
-        }
+// 4. Nhận thông báo hệ thống
+socket.on("system-msg", (msg) => {
+    const div = document.createElement("div");
+    div.classList.add("system-msg");
+    div.innerText = msg;
+    messagesDiv.appendChild(div);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+});
 
-        if (msg.type === "chat") {
-            div.innerHTML = `<span class="user">${msg.username}:</span> ${msg.text}`;
-        }
+// 5. Xử lý sự kiện "Đang nhập..."
+msgInput.addEventListener("input", () => {
+    socket.emit("typing");
+});
 
-        document.getElementById("messages").appendChild(div);
-    };
+// Debounce để stop typing sau 1s không gõ
+let typingTimer;
+msgInput.addEventListener("keyup", () => {
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => {
+        socket.emit("stop-typing");
+    }, 1000);
+});
+
+socket.on("typing", (username) => {
+    typingDiv.innerText = `${username} đang soạn tin...`;
+});
+
+socket.on("stop-typing", () => {
+    typingDiv.innerText = "";
+});
+
+// Hàm render tin nhắn ra HTML
+function outputMessage(data) {
+    const div = document.createElement("div");
+
+    // Kiểm tra xem tin nhắn là của mình hay người khác
+    const isMine = data.id === socket.id;
+
+    div.classList.add("message");
+    div.classList.add(isMine ? "mine" : "other");
+
+    div.innerHTML = `
+        <span class="meta">${isMine ? "Bạn" : data.user}</span>
+        ${data.text}
+    `;
+    messagesDiv.appendChild(div);
 }
 
-function sendMessage() {
-    const input = document.getElementById("messageInput");
-    if (!input.value) return;
-
-    socket.send(
-        JSON.stringify({
-            type: "chat",
-            text: input.value,
-        }),
-    );
-
-    input.value = "";
-}
+// Xử lý nút rời phòng
+document.getElementById("leave-btn").addEventListener("click", () => {
+    location.reload(); // Tải lại trang
+});

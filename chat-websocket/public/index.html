@@ -2,23 +2,56 @@
 <html lang="vi">
     <head>
         <meta charset="UTF-8" />
-        <title>Chat WebSocket</title>
-        <link rel="stylesheet" href="style.css" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Node.js Realtime Chat</title>
+        <link rel="stylesheet" href="./styles.css" />
+        <link
+            rel="stylesheet"
+            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+        />
     </head>
     <body>
-        <div id="login">
-            <h2>Nhập tên của bạn</h2>
-            <input id="username" placeholder="Username" />
-            <button onclick="joinChat()">Vào chat</button>
+        <div id="login-screen">
+            <div class="login-box">
+                <h2><i class="fas fa-comments"></i> Chat Room</h2>
+                <input
+                    type="text"
+                    id="username-input"
+                    placeholder="Nhập tên của bạn..."
+                    autocomplete="off"
+                />
+                <button id="join-btn">Tham gia ngay</button>
+            </div>
         </div>
 
-        <div id="chat" style="display: none">
-            <h2>Phòng Chat</h2>
-            <div id="messages"></div>
-            <input id="messageInput" placeholder="Nhập tin nhắn" />
-            <button onclick="sendMessage()">Gửi</button>
+        <div id="chat-container" class="hidden">
+            <header class="chat-header">
+                <h3><i class="fas fa-users"></i> Phòng Chat Chung</h3>
+                <button id="leave-btn" class="btn">Rời phòng</button>
+            </header>
+
+            <main class="chat-main">
+                <div id="messages"></div>
+                <div id="typing-indicator"></div>
+            </main>
+
+            <div class="chat-form-container">
+                <form id="chat-form">
+                    <input
+                        id="msg"
+                        type="text"
+                        placeholder="Nhập tin nhắn..."
+                        required
+                        autocomplete="off"
+                    />
+                    <button class="btn">
+                        <i class="fas fa-paper-plane"></i> Gửi
+                    </button>
+                </form>
+            </div>
         </div>
 
-        <script src="client.js"></script>
+        <script src="/socket.io/socket.io.js"></script>
+        <script src="./client.js"></script>
     </body>
 </html>
