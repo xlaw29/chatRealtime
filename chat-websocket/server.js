@@ -3,70 +3,157 @@ const express = require("express");
 const http = require("http");
 const socketIo = require("socket.io");
 const path = require("path");
+const mongoose = require("mongoose"); // Import MongoDB
 
 const app = express();
 const server = http.createServer(app);
-const io = socketIo(server);
+const io = socketIo(server, { maxHttpBufferSize: 1e8 });
 
-// Cấu hình để server phục vụ các file trong thư mục 'public'
+// --- CẤU HÌNH MONGODB ---
+// Kết nối tới database tên là "chat-app-db"
+mongoose
+    .connect("mongodb://127.0.0.1:27017/chat-app-db")
+    .then(() => console.log("✅ Đã kết nối MongoDB thành công!"))
+    .catch((err) => console.error("❌ Lỗi kết nối MongoDB:", err));
+
+// Định nghĩa cấu trúc tin nhắn (Schema)
+const msgSchema = new mongoose.Schema({
+    username: String,
+    room: String,
+    text: String,
+    type: { type: String, default: "text" }, // 'text' hoặc 'image'
+    time: String,
+    createdAt: { type: Date, default: Date.now },
+});
+const MessageModel = mongoose.model("Message", msgSchema);
+
 app.use(express.static(path.join(__dirname, "public")));
 
-// Biến lưu trữ người dùng đang online
 let users = {};
 
-// Lắng nghe khi có người kết nối
 io.on("connection", (socket) => {
-    console.log("Một người dùng mới đã kết nối: " + socket.id);
+    // 1. Tham gia phòng
+    socket.on("join-room", async ({ username, room }) => {
+        const user = { id: socket.id, username, room };
+        users[socket.id] = user;
+        socket.join(user.room);
 
-    // 1. Xử lý khi người dùng tham gia (Join)
-    socket.on("join-chat", (username) => {
-        users[socket.id] = username;
-        // Gửi thông báo cho tất cả mọi người trừ người mới vào
-        socket.broadcast.emit(
-            "system-msg",
-            `${username} đã tham gia cuộc trò chuyện.`,
+        // Gửi lời chào
+        socket.emit(
+            "message",
+            createBotMsg(`Chào mừng ${username} đến phòng ${room}!`),
         );
-        // Gửi lời chào riêng cho người mới
-        socket.emit("system-msg", `Chào mừng ${username} đến với phòng chat!`);
 
-        // Cập nhật danh sách user (Optional - để nâng cao điểm số)
-        io.emit("update-user-list", Object.values(users));
+        // --- LOAD LỊCH SỬ CHAT TỪ DATABASE ---
+        try {
+            // Lấy 50 tin nhắn gần nhất của phòng này
+            const history = await MessageModel.find({ room: room })
+                .sort({ createdAt: 1 })
+                .limit(50);
+            socket.emit("load-history", history);
+        } catch (err) {
+            console.error(err);
+        }
+
+        socket.broadcast
+            .to(user.room)
+            .emit("message", createBotMsg(`${username} đã tham gia.`));
+        sendRoomUsers(user.room);
     });
 
-    // 2. Xử lý khi nhận tin nhắn chat
-    socket.on("chat-message", (msg) => {
+    // 2. Nhận tin nhắn
+    socket.on("chatMessage", async (msgText) => {
         const user = users[socket.id];
-        // Gửi tin nhắn kèm thông tin người gửi cho TẤT CẢ clients
-        io.emit("chat-message", {
-            user: user,
-            text: msg,
-            id: socket.id, // Để client phân biệt đâu là tin nhắn của mình
-        });
+        if (user) {
+            // --- TÍNH NĂNG ADMIN: XÓA CHAT ---
+            if (msgText === "/clear") {
+                await MessageModel.deleteMany({ room: user.room }); // Xóa DB
+                io.to(user.room).emit("clear-history"); // Báo client xóa màn hình
+                io.to(user.room).emit(
+                    "message",
+                    createBotMsg(
+                        `⚠️ ${user.username} đã xóa toàn bộ lịch sử chat.`,
+                    ),
+                );
+                return;
+            }
+
+            // Tạo object tin nhắn
+            const msgData = {
+                username: user.username,
+                room: user.room,
+                text: msgText,
+                type: "text",
+                time: new Date().toLocaleTimeString("vi-VN", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                }),
+            };
+
+            // Lưu vào Database
+            const newMsg = new MessageModel(msgData);
+            await newMsg.save();
+
+            // Gửi cho client (kèm id người gửi để client biết bên trái hay phải)
+            io.to(user.room).emit("message", { ...msgData, id: user.id });
+        }
     });
 
-    // 3. Xử lý trạng thái "Đang nhập..." (Typing)
+    // 3. Nhận hình ảnh
+    socket.on("chatImage", async (base64) => {
+        const user = users[socket.id];
+        if (user) {
+            const msgData = {
+                username: user.username,
+                room: user.room,
+                text: base64, // Lưu chuỗi base64 vào field text
+                type: "image",
+                time: new Date().toLocaleTimeString("vi-VN", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                }),
+            };
+
+            // Lưu ảnh vào DB
+            const newMsg = new MessageModel(msgData);
+            await newMsg.save();
+
+            io.to(user.room).emit("message", { ...msgData, id: user.id });
+        }
+    });
+
+    // 4. Typing & Disconnect (Giữ nguyên)
     socket.on("typing", () => {
         const user = users[socket.id];
-        socket.broadcast.emit("typing", user);
+        if (user) socket.broadcast.to(user.room).emit("typing", user.username);
     });
-
-    // 4. Xử lý khi ngưng nhập
-    socket.on("stop-typing", () => {
-        socket.broadcast.emit("stop-typing");
+    socket.on("stopTyping", () => {
+        const user = users[socket.id];
+        if (user) socket.broadcast.to(user.room).emit("stopTyping");
     });
-
-    // 5. Xử lý ngắt kết nối
     socket.on("disconnect", () => {
         const user = users[socket.id];
         if (user) {
-            io.emit("system-msg", `${user} đã rời cuộc trò chuyện.`);
+            io.to(user.room).emit(
+                "message",
+                createBotMsg(`${user.username} đã rời phòng.`),
+            );
             delete users[socket.id];
-            io.emit("update-user-list", Object.values(users));
+            sendRoomUsers(user.room);
         }
     });
+
+    function sendRoomUsers(room) {
+        const roomUsers = Object.values(users).filter((u) => u.room === room);
+        io.to(room).emit("roomUsers", { room, users: roomUsers });
+    }
 });
 
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-    console.log(`Server đang chạy tại http://localhost:${PORT}`);
-});
+function createBotMsg(text) {
+    return { id: "bot", username: "Hệ thống", text, time: "" };
+}
+
+const PORT = 3000;
+server.listen(PORT, () =>
+    console.log(`🚀 Server chạy tại http://localhost:${PORT}`),
+);

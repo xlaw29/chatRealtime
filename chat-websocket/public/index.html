@@ -3,40 +3,118 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Node.js Realtime Chat</title>
+        <title>Chat App Pro</title>
         <link rel="stylesheet" href="./styles.css" />
         <link
             rel="stylesheet"
-            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap"
+            rel="stylesheet"
         />
     </head>
     <body>
-        <div id="login-screen">
-            <div class="login-box">
-                <h2><i class="fas fa-comments"></i> Chat Room</h2>
-                <input
-                    type="text"
-                    id="username-input"
-                    placeholder="Nhập tên của bạn..."
-                    autocomplete="off"
-                />
-                <button id="join-btn">Tham gia ngay</button>
+        <div id="join-container" class="active">
+            <div class="join-header">
+                <h2><i class="fas fa-smile"></i> Chat App Pro</h2>
+            </div>
+            <div class="join-main">
+                <form id="join-form">
+                    <div class="form-control">
+                        <label for="username">Tên hiển thị</label>
+                        <input
+                            type="text"
+                            id="username"
+                            placeholder="Nhập tên bạn..."
+                            required
+                            autocomplete="off"
+                        />
+                    </div>
+                    <div class="form-control">
+                        <label for="room">Chọn phòng</label>
+                        <select id="room">
+                            <option value="General">
+                                Phòng Chung (General)
+                            </option>
+                            <option value="Dev">Phòng Lập Trình (Dev)</option>
+                            <option value="Chill">
+                                Phòng Giải Trí (Chill)
+                            </option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">Tham gia ngay</button>
+                </form>
             </div>
         </div>
 
         <div id="chat-container" class="hidden">
             <header class="chat-header">
-                <h3><i class="fas fa-users"></i> Phòng Chat Chung</h3>
-                <button id="leave-btn" class="btn">Rời phòng</button>
+                <h1>
+                    <i class="fas fa-comments"></i>
+                    <span id="room-name">Phòng...</span>
+                </h1>
+
+                <div
+                    style="
+                        display: flex;
+                        flex-direction: column;
+                        align-items: flex-end;
+                    "
+                >
+                    <button id="leave-btn" class="btn btn-danger">
+                        Rời phòng
+                    </button>
+
+                    <div
+                        style="
+                            font-size: 11px;
+                            color: #fff;
+                            opacity: 0.8;
+                            margin-top: 5px;
+                            text-align: right;
+                        "
+                    >
+                        <i class="fas fa-info-circle"></i> Tip: Nhập
+                        <b>/clear</b> để xóa lịch sử chat (Admin)
+                    </div>
+                </div>
             </header>
 
-            <main class="chat-main">
-                <div id="messages"></div>
-                <div id="typing-indicator"></div>
-            </main>
+            <div class="chat-body">
+                <div class="chat-sidebar">
+                    <h3><i class="fas fa-users"></i> Online:</h3>
+                    <ul id="users"></ul>
+                </div>
+
+                <div class="chat-main">
+                    <div class="chat-messages" id="chat-messages"></div>
+                    <div id="typing-indicator"></div>
+                </div>
+            </div>
 
             <div class="chat-form-container">
                 <form id="chat-form">
+                    <label for="image-input" class="btn-icon" title="Gửi ảnh">
+                        <i class="fas fa-image"></i>
+                    </label>
+                    <input
+                        type="file"
+                        id="image-input"
+                        accept="image/*"
+                        hidden
+                    />
+
+                    <div class="emoji-bar">
+                        <span class="emoji-btn">😀</span>
+                        <span class="emoji-btn">😂</span>
+                        <span class="emoji-btn">❤️</span>
+                        <span class="emoji-btn">👍</span>
+                        <span class="emoji-btn">😭</span>
+                    </div>
+
                     <input
                         id="msg"
                         type="text"
@@ -50,8 +128,20 @@
                 </form>
             </div>
         </div>
+        <div
+            style="
+                font-size: 11px;
+                color: #fff;
+                opacity: 0.8;
+                margin-top: 5px;
+                text-align: right;
+            "
+        >
+            <i class="fas fa-info-circle"></i> Tip: Nhập <b>/clear</b> để xóa
+            lịch sử chat (Admin)
+        </div>
 
         <script src="/socket.io/socket.io.js"></script>
-        <script src="./client.js"></script>
+        <script src="client.js"></script>
     </body>
 </html>
