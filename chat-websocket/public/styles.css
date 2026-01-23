@@ -267,3 +267,35 @@ body {
 .emoji-btn:hover {
     transform: scale(1.2);
 }
+/* Thêm vào cuối file style.css */
+
+#video-grid {
+    display: flex;
+    flex-wrap: wrap;
+    background: #000;
+    padding: 10px;
+    gap: 10px;
+    justify-content: center;
+    min-height: 0; /* Để ẩn nếu không có video */
+    transition: 0.3s;
+}
+
+/* Thẻ video từng người */
+video {
+    width: 200px;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 2px solid #fff;
+    background-color: #333;
+}
+
+/* CSS cho thanh scrollbar đẹp hơn */
+.chat-messages {
+    scroll-behavior: smooth;
+}
+.btn-off {
+    color: #e74c3c !important; /* Màu đỏ */
+    background: rgba(231, 76, 60, 0.1);
+    border-radius: 50%;
+}

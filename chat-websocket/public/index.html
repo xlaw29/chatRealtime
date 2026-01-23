@@ -90,6 +90,8 @@
                 </div>
 
                 <div class="chat-main">
+                    <div id="video-grid"></div>
+
                     <div class="chat-messages" id="chat-messages"></div>
                     <div id="typing-indicator"></div>
                 </div>
@@ -97,6 +99,33 @@
 
             <div class="chat-form-container">
                 <form id="chat-form">
+                    <div
+                        class="video-controls"
+                        style="
+                            margin-right: 15px;
+                            display: flex;
+                            gap: 8px;
+                            border-right: 1px solid #ccc;
+                            padding-right: 15px;
+                        "
+                    >
+                        <button
+                            type="button"
+                            id="toggle-camera"
+                            class="btn-icon"
+                            title="Bật/Tắt Camera"
+                        >
+                            <i class="fas fa-video"></i>
+                        </button>
+                        <button
+                            type="button"
+                            id="toggle-mic"
+                            class="btn-icon"
+                            title="Bật/Tắt Mic"
+                        >
+                            <i class="fas fa-microphone"></i>
+                        </button>
+                    </div>
                     <label for="image-input" class="btn-icon" title="Gửi ảnh">
                         <i class="fas fa-image"></i>
                     </label>
@@ -128,19 +157,8 @@
                 </form>
             </div>
         </div>
-        <div
-            style="
-                font-size: 11px;
-                color: #fff;
-                opacity: 0.8;
-                margin-top: 5px;
-                text-align: right;
-            "
-        >
-            <i class="fas fa-info-circle"></i> Tip: Nhập <b>/clear</b> để xóa
-            lịch sử chat (Admin)
-        </div>
 
+        <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
         <script src="/socket.io/socket.io.js"></script>
         <script src="client.js"></script>
     </body>
